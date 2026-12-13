@@ -1,6 +1,9 @@
 const Product = require("../models/Product");
 const wrap = require("../utils/wrap");
 
+const listFields =
+  "title description category price stock rating ratingCount thumbnail";
+
 const getProducts = wrap(async (req, res) => {
   const page = Math.max(parseInt(req.query.page) || 1, 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit) || 12, 1), 50);
@@ -8,12 +11,36 @@ const getProducts = wrap(async (req, res) => {
   const filter = {};
 
   if (req.query.category) {
-    filter.category = req.query.category;
+    filter.category = String(req.query.category);
   }
 
   if (req.query.q) {
-    const safe = req.query.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const safe = String(req.query.q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     filter.title = { $regex: safe, $options: "i" };
+  }
+
+  if (req.query.minPrice !== undefined || req.query.maxPrice !== undefined) {
+    filter.price = {};
+
+    if (req.query.minPrice !== undefined) {
+      const min = Number(req.query.minPrice);
+      if (Number.isNaN(min)) {
+        return res.status(400).json({ message: "Invalid minPrice" });
+      }
+      filter.price.$gte = min;
+    }
+
+    if (req.query.maxPrice !== undefined) {
+      const max = Number(req.query.maxPrice);
+      if (Number.isNaN(max)) {
+        return res.status(400).json({ message: "Invalid maxPrice" });
+      }
+      filter.price.$lte = max;
+    }
+  }
+
+  if (req.query.inStock === "true") {
+    filter.stock = { $gt: 0 };
   }
 
   const allowedSorts = ["price", "-price", "rating", "-rating"];
@@ -23,9 +50,11 @@ const getProducts = wrap(async (req, res) => {
 
   const [data, total] = await Promise.all([
     Product.find(filter)
+      .select(listFields)
       .sort(sort)
       .skip((page - 1) * limit)
-      .limit(limit),
+      .limit(limit)
+      .lean(),
     Product.countDocuments(filter),
   ]);
 
