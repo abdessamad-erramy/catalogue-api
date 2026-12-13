@@ -5,6 +5,8 @@ const authRoutes = require("./src/routes/authRoutes");
 const productRoutes = require("./src/routes/productRoutes");
 const orderRoutes = require("./src/routes/orderRoutes");
 const userRoutes = require("./src/routes/userRoutes");
+const reviewRoutes = require("./src/routes/reviewRoutes");
+const favoriteRoutes = require("./src/routes/favoriteRoutes");
 const notFound = require("./src/middlewares/notFound");
 const errorHandler = require("./src/middlewares/errorHandler");
 
@@ -27,7 +29,9 @@ app.get("/api/v1/health", (req, res) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/orders", orderRoutes);
+app.use("/api/v1/users/me/favorites", favoriteRoutes);
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1", reviewRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

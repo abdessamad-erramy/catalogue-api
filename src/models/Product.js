@@ -8,6 +8,7 @@ const productSchema = new mongoose.Schema(
     price: { type: Number, required: true, min: 0 },
     stock: { type: Number, required: true, min: 0, default: 0 },
     rating: { type: Number, default: 0 },
+    ratingCount: { type: Number, default: 0 },
     thumbnail: { type: String, default: "" },
   },
   { timestamps: true }
