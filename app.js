@@ -7,6 +7,7 @@ const orderRoutes = require("./src/routes/orderRoutes");
 const userRoutes = require("./src/routes/userRoutes");
 const reviewRoutes = require("./src/routes/reviewRoutes");
 const favoriteRoutes = require("./src/routes/favoriteRoutes");
+const statsRoutes = require("./src/routes/statsRoutes");
 const notFound = require("./src/middlewares/notFound");
 const errorHandler = require("./src/middlewares/errorHandler");
 
@@ -31,6 +32,7 @@ app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/orders", orderRoutes);
 app.use("/api/v1/users/me/favorites", favoriteRoutes);
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/stats", statsRoutes);
 app.use("/api/v1", reviewRoutes);
 
 app.use(notFound);
