@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
+const sanitize = require("./src/middlewares/sanitize");
 const authRoutes = require("./src/routes/authRoutes");
 const productRoutes = require("./src/routes/productRoutes");
 const orderRoutes = require("./src/routes/orderRoutes");
@@ -22,6 +23,7 @@ app.use(
   })
 );
 app.use(express.json({ limit: "10kb" }));
+app.use(sanitize);
 
 app.get("/api/v1/health", (req, res) => {
   res.json({ status: "OK" });

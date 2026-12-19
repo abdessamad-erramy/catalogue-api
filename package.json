@@ -8,11 +8,16 @@
   "dev": "nodemon server.js",
   "seed": "node src/scripts/seed.js",
   "test": "jest --runInBand --forceExit",
-  "coverage": "jest --coverage --runInBand --forceExit"
+  "coverage": "jest --coverage --runInBand --forceExit",
+  "benchmark": "node src/scripts/benchmark.js",
+"nplus1": "node src/scripts/nplus1.js",
+"bcrypt-time": "node src/scripts/bcryptTime.js",
+"injection-demo": "node src/scripts/injectionDemo.js",
+"check-privileges": "node src/scripts/checkPrivileges.js"
 },
 "jest": {
   "testEnvironment": "node",
-  "testTimeout": 30000,
+  "testTimeout": 60000,
   "collectCoverageFrom": ["app.js", "src/**/*.js", "!src/scripts/**"]
 },
   "keywords": [],

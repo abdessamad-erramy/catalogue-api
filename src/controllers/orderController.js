@@ -1,51 +1,71 @@
+const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const Order = require("../models/Order");
 const wrap = require("../utils/wrap");
 
+function httpError(status, message) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
 const createOrder = wrap(async (req, res) => {
   const quantities = new Map();
   for (const item of req.body.items) {
-    const id = String(item.productId);
+    const id = String(item.productId).toLowerCase();
     quantities.set(id, (quantities.get(id) || 0) + Number(item.quantity));
   }
 
   const ids = [...quantities.keys()];
-  const products = await Product.find({ _id: { $in: ids } });
+  const session = await mongoose.startSession();
+  let order;
 
-  if (products.length !== ids.length) {
-    return res.status(404).json({ message: "Product not found" });
-  }
+  try {
+    await session.withTransaction(async () => {
+      const products = await Product.find({ _id: { $in: ids } }).session(session);
+      const byId = new Map(products.map((p) => [p.id, p]));
+      const items = [];
 
-  const items = products.map((p) => ({
-    product: p._id,
-    title: p.title,
-    price: p.price,
-    quantity: quantities.get(p.id),
-  }));
+      for (const id of ids) {
+        const product = byId.get(id);
+        if (!product) {
+          throw httpError(404, "Product not found");
+        }
 
-  const done = [];
-  for (const item of items) {
-    const updated = await Product.findOneAndUpdate(
-      { _id: item.product, stock: { $gte: item.quantity } },
-      { $inc: { stock: -item.quantity } }
-    );
+        const quantity = quantities.get(id);
+        const updated = await Product.findOneAndUpdate(
+          { _id: product._id, stock: { $gte: quantity } },
+          { $inc: { stock: -quantity } },
+          { session }
+        );
 
-    if (!updated) {
-      for (const d of done) {
-        await Product.updateOne({ _id: d.product }, { $inc: { stock: d.quantity } });
+        if (!updated) {
+          throw httpError(400, `Insufficient stock for ${product.title}`);
+        }
+
+        items.push({
+          product: product._id,
+          title: product.title,
+          price: product.price,
+          quantity,
+        });
       }
-      return res
-        .status(400)
-        .json({ message: `Insufficient stock for ${item.title}` });
-    }
 
-    done.push(item);
+      const total =
+        Math.round(
+          items.reduce((sum, i) => sum + i.price * i.quantity, 0) * 100
+        ) / 100;
+
+      const created = await Order.create(
+        [{ user: req.user.id, items, total }],
+        { session }
+      );
+      order = created[0];
+    });
+  } finally {
+    await session.endSession();
   }
 
-  const total =
-    Math.round(items.reduce((sum, i) => sum + i.price * i.quantity, 0) * 100) / 100;
-
-  const order = await Order.create({ user: req.user.id, items, total });
   res.status(201).json(order);
 });
 
